@@ -1,0 +1,16 @@
+{
+  "name": "pinmap-thailand-fullstack",
+  "version": "2.0.0",
+  "description": "Full-Stack Google Maps Place Pinning, Business Directory, Reviews & Secure Admin Backoffice",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.1"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
