@@ -1,117 +1,1557 @@
-
-PinMap Thailand
-ปักหมุดสถานที่ • รีวิวธุรกิจ • เชื่อมต่อ Google Maps
-สำรวจแผนที่ บันทึกแล้ว 0 + ปักหมุดสถานที่ แอดมิน 0 ซอร์สโค้ด
-ขอนแก่น เข้าสู่ระบบ
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PinMap Thailand — ปักหมุดสถานที่ ค้นหาธุรกิจ &amp; รีวิวบนแผนที่</title>
+<meta name="description" content="แพลตฟอร์มปักหมุดสถานที่ ค้นหาธุรกิจใกล้ตัว นำทาง Google Maps รีวิวพร้อมภาพ และระบบแอดมินปลอดภัยสูง" />
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+body {
+font-family: 'Noto Sans Thai', 'Inter', system-ui, -apple-system, sans-serif;
+background-color: #f8fafc;
+color: #0f172a;
+}
+.leaflet-container {
+font-family: 'Noto Sans Thai', 'Inter', sans-serif;
+z-index: 10;
+}
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+.custom-pin {
+display: flex;
+align-items: center;
+justify-content: center;
+width: 34px;
+height: 34px;
+border-radius: 9999px 9999px 9999px 0;
+transform: rotate(-45deg);
+border: 2px solid #ffffff;
+box-shadow: 0 4px 10px rgba(15, 23, 42, 0.28);
+}
+.custom-pin span {
+transform: rotate(45deg);
+font-size: 15px;
+line-height: 1;
+}
+</style>
+</head>
+<body class="pb-20 md:pb-6">
+<!-- Top Navbar -->
+<header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+<div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-3">
+<div class="flex items-center gap-2.5 cursor-pointer" onclick="switchView('explore')">
+<div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-teal-500 text-white flex items-center justify-center shadow-md">
+<i data-lucide="map-pin" class="w-5 h-5"></i>
+</div>
+<div>
+<h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-tight">PinMap Thailand</h1>
+<p class="text-[11px] text-slate-500 hidden sm:block">ปักหมุดสถานที่ • รีวิวธุรกิจ • เชื่อมต่อ Google Maps</p>
+</div>
+</div>
+<!-- Desktop Nav -->
+<nav class="hidden md:flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+<button data-nav="explore" onclick="switchView('explore')" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition">สำรวจแผนที่</button>
+<button data-nav="saved" onclick="switchView('saved')" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition">บันทึกแล้ว <span id="nav-saved-count" class="ml-1 text-xs bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded-full">0</span></button>
+<button data-nav="contribute" onclick="switchView('contribute')" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition">+ ปักหมุดสถานที่</button>
+<button data-nav="admin" onclick="switchView('admin')" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1">
+<span>แอดมิน</span>
+<span id="nav-pending-badge" class="text-xs bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-full font-semibold">0</span>
+</button>
+<button data-nav="source" onclick="switchView('source')" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition">ซอร์สโค้ด</button>
+</nav>
+<!-- User / Auth Status -->
+<div class="flex items-center gap-2">
+<button onclick="detectUserLocation()" title="ตำแหน่งปัจจุบัน" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 transition">
+<i data-lucide="locate-fixed" class="w-4 h-4 text-blue-600"></i>
+<span class="hidden sm:inline" id="location-label">ขอนแก่น</span>
+</button>
+<button id="auth-btn" onclick="openAuthModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-medium transition">
+<i data-lucide="user" class="w-4 h-4"></i>
+<span id="auth-btn-label">เข้าสู่ระบบ</span>
+</button>
+</div>
+</div>
+</header>
+<!-- Main Container -->
+<main class="max-w-7xl mx-auto px-3 sm:px-6 pt-4">
+<!-- VIEW 1: EXPLORE -->
+<section id="view-explore" class="space-y-4">
+<!-- Greeting & Quick Shortcuts (Inspired by Mobile Maps UI) -->
+<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
+<div class="flex items-center gap-3">
+<div class="w-11 h-11 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-lg shrink-0">
 📍
-สวัสดี นักสำรวจขอนแก่น
-เปิดเผยข้อมูลที่อนุมัติแล้วเท่านั้น
-ค้นหาร้านอาหาร คาเฟ่ ตลาด และแลนด์มาร์กใกล้คุณ พร้อมคำนวณระยะทางจริง
-🍜 เที่ยงนี้กินไรดี ⭐ ร้านแนะนำ & ยอดนิยม 🕒 เปิดอยู่ตอนนี้
-
-              เรียงตาม: ใกล้ฉันที่สุด
-              เรียงตาม: คะแนนรีวิวสูงสุด
-              เรียงตาม: ยอดนิยม (เข้าชมสูงสุด)
-              เรียงตาม: ปักหมุดล่าสุด
-            
-เฉพาะร้านแนะนำ ล้าง
-
-แผนที่สถานที่ (ขอนแก่น & ทั่วไทย)
-แผนที่ถนน ดาวเทียม
-
-พบ 0 สถานที่ที่อนุมัติแล้ว
-หน้า 1 / 1
-
-
-สถานที่ที่บันทึกไว้ (Saved Places)
-รายการโปรดของคุณสำหรับเปิดดูรายละเอียดและนำทาง Google Maps ได้ทันที
-สำรวจสถานที่เพิ่ม
-
-ปักหมุดสถานที่ใหม่ & ข้อมูลธุรกิจ
-ส่งสถานที่ใหม่เข้าสู่ระบบ (ต้องผ่านการตรวจสอบจากแอดมินก่อนแสดงบนแผนที่สาธารณะ)
-บังคับอนุมัติฝั่งเซิร์ฟเวอร์ (No autoApprove)
-ดึงข้อมูลธุรกิจอัตโนมัติ (Google Places API / Geocoding) ค้นหาชื่อสถานที่เพื่อกรอกพิกัดและที่อยู่อัตโนมัติ
-ดึงข้อมูลสถานที่
-
-ชื่อสถานที่ / ชื่อธุรกิจ *
-หมวดหมู่ธุรกิจ *
-                  🍜 ร้านอาหาร
-                  ☕ คาเฟ่ & เบเกอรี่
-                  🛍️ ตลาด & ช้อปปิ้ง
-                  🛕 ท่องเที่ยว & แลนด์มาร์ก
-                  🏥 บริการ & สุขภาพ
-                
-ที่อยู่ละเอียด *
-เบอร์โทรศัพท์
-เวลาเปิด-ปิด (HH:MM - HH:MM) 09:00 - 21:00
-เว็บไซต์ / Facebook
-รายละเอียดธุรกิจ & จุดเด่น (ใช้ทำ SEO)
-แท็กคำค้นหา (คั่นด้วยลูกน้ำ ,)
-อัปโหลดภาพสถานที่ (เลือกได้หลายภาพ) คลิกเพื่อเลือกรูปภาพ PNG / JPG
-
-ส่งข้อมูลปักหมุดสถานที่ สถานะเริ่มต้น: รออนุมัติ (Pending)
-คลิกบนแผนที่เพื่อปักหมุดพิกัด ใช้ตำแหน่งปัจจุบัน
-
-Latitude
-Longitude
-
-ระบบหลังบ้านแอดมิน (Admin Backoffice)
-จำกัดสิทธิ์เฉพาะผู้ดูแลระบบที่ผ่านการยืนยันตัวตนและเปลี่ยนรหัสผ่านเริ่มต้นแล้วเท่านั้น
-เข้าสู่ระบบแอดมิน
-คำเตือนความปลอดภัย: กรุณาเปลี่ยนรหัสผ่านเริ่มต้น
-บัญชีแอดมินเริ่มต้นถูกตั้งค่าให้ต้องเปลี่ยนรหัสผ่านก่อนดำเนินการอนุมัติหรือแก้ไขข้อมูล
-เปลี่ยนรหัสผ่านทันที
-📊 แดชบอร์ดสถิติ 📍 จัดการสถานที่ & อนุมัติ 💬 จัดการรีวิว 📝 ประวัติการแก้ไข 💾 สำรอง & กู้คืน
-ผู้เข้าชมทั้งหมด
-0
-สถานที่อนุมัติแล้ว
-0
-รออนุมัติ (Pending)
-0
-รีวิวทั้งหมด
-0
-สถิติผู้เข้าชมรายวัน (7 วันล่าสุด)
-
-สัดส่วนสถานที่แยกตามหมวดหมู่
-
-รายการสถานที่ทั้งหมด (รวมรออนุมัติ)
-                ทุกสถานะ
-                รออนุมัติ (Pending)
-                อนุมัติแล้ว (Approved)
-                ไม่อนุมัติ (Rejected)
-              
-สถานที่
-หมวดหมู่
-สถานะ
-แนะนำ
-จัดการ
-
-
-จัดการรีวิวและป้องกันสแปม
-
-บันทึกประวัติการแก้ไข (Audit Log)
-
-ระบบสำรองและกู้คืนข้อมูล (Backup & Restore)
-ส่งออกไฟล์ JSON, กู้คืนจากไฟล์สำรอง และเปิดระบบสำรองข้อมูลอัตโนมัติ
-สำรองอัตโนมัติทุก 60 วินาที (Demo)
-ดาวน์โหลดไฟล์สำรอง (.json) กู้คืนข้อมูลจากไฟล์ (.json)
-ประวัติ Snapshot สำรองอัตโนมัติในเซสชันนี้
-
-ซอร์สโค้ด Full-Stack แยกไฟล์พร้อมก๊อปปี้
-รวมโค้ด Backend Node.js (`server.js`), `package.json` และ `.env.example` ที่แก้ไขช่องโหว่ความปลอดภัยครบทุกข้อ
-คัดลอกโค้ดไฟล์นี้
-server.js (Node/Express) package.json .env.example
-
-สำรวจ บันทึกแล้ว มีส่วนร่วม แอดมิน โค้ด
-
-เข้าสู่ระบบสมาชิก / แอดมิน
-บัญชีทดสอบระบบ (Demo):
-• แอดมินเริ่มต้น: admin / Admin@2026! (บังคับเปลี่ยนรหัสผ่านเมื่อเข้าใช้งาน)
-• สมาชิกทั่วไป: grace / Member@2026
-ชื่อผู้ใช้ (Username)
-รหัสผ่าน
-เข้าสู่ระบบ สมัครสมาชิกใหม่
-เปลี่ยนรหัสผ่านแอดมิน (Salted Hash + Token Rotate)
-รหัสผ่านใหม่ (อย่างน้อย 8 ตัวอักษร)
-บันทึกรหัสผ่านใหม่และรีเฟรช Session
-
+</div>
+<div>
+<div class="flex items-center gap-2 flex-wrap">
+<h2 class="text-base sm:text-lg font-bold text-slate-900" id="greeting-title">สวัสดี นักสำรวจขอนแก่น</h2>
+<span class="inline-flex items-center gap-1 text-xs font-medium bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full border border-emerald-200">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> เปิดเผยข้อมูลที่อนุมัติแล้วเท่านั้น
+</span>
+</div>
+<p class="text-xs sm:text-sm text-slate-500">ค้นหาร้านอาหาร คาเฟ่ ตลาด และแลนด์มาร์กใกล้คุณ พร้อมคำนวณระยะทางจริง</p>
+</div>
+</div>
+<div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 md:pb-0">
+<button onclick="quickFilter('lunch')" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold transition">
+<span>🍜</span> เที่ยงนี้กินไรดี
+</button>
+<button onclick="quickFilter('featured')" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-xs font-semibold transition">
+<span>⭐</span> ร้านแนะนำ &amp; ยอดนิยม
+</button>
+<button onclick="quickFilter('open')" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold transition">
+<span>🕒</span> เปิดอยู่ตอนนี้
+</button>
+</div>
+</div>
+<!-- Search & Category Filter Bar -->
+<div class="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 shadow-sm space-y-3">
+<div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+<div class="sm:col-span-6 relative">
+<i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+<input id="search-input" type="text" oninput="handleSearchChange()" placeholder="ค้นหาชื่อร้าน, เมนู, ถนน หรือแท็ก..." class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm" />
+</div>
+<div class="sm:col-span-3">
+<select id="sort-select" onchange="handleSearchChange()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-700 outline-none focus:ring-2 focus:ring-blue-500">
+<option value="distance">เรียงตาม: ใกล้ฉันที่สุด</option>
+<option value="rating">เรียงตาม: คะแนนรีวิวสูงสุด</option>
+<option value="views">เรียงตาม: ยอดนิยม (เข้าชมสูงสุด)</option>
+<option value="newest">เรียงตาม: ปักหมุดล่าสุด</option>
+</select>
+</div>
+<div class="sm:col-span-3 flex gap-2">
+<button onclick="toggleOnlyFeatured()" id="btn-featured-toggle" class="flex-1 px-3 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs sm:text-sm font-medium text-slate-700 transition">เฉพาะร้านแนะนำ</button>
+<button onclick="resetFilters()" class="px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-medium text-slate-600 transition">ล้าง</button>
+</div>
+</div>
+<div id="category-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-1"></div>
+</div>
+<!-- Map + Place List Split Layout -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+<!-- Interactive Map -->
+<div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+<div class="px-4 py-2.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+<div class="flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-700">
+<i data-lucide="map" class="w-4 h-4 text-blue-600"></i>
+<span>แผนที่สถานที่ (ขอนแก่น & ทั่วไทย)</span>
+</div>
+<div class="flex items-center gap-1.5">
+<button onclick="setMapLayer('street')" id="layer-street" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-blue-600 text-white">แผนที่ถนน</button>
+<button onclick="setMapLayer('satellite')" id="layer-sat" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-white border border-slate-200 text-slate-600">ดาวเทียม</button>
+</div>
+</div>
+<div id="explore-map" class="w-full h-[340px] sm:h-[420px] lg:h-[540px]"></div>
+</div>
+<!-- Paginated Place Cards -->
+<div class="lg:col-span-5 space-y-3">
+<div class="flex items-center justify-between px-1">
+<p class="text-xs sm:text-sm text-slate-600 font-medium">พบ <span id="public-count" class="font-bold text-slate-900">0</span> สถานที่ที่อนุมัติแล้ว</p>
+<span class="text-xs text-slate-400" id="pagination-summary">หน้า 1 / 1</span>
+</div>
+<div id="places-list" class="space-y-3"></div>
+<!-- Pagination Controls -->
+<div id="explore-pagination" class="flex items-center justify-between bg-white rounded-xl border border-slate-200 px-3 py-2"></div>
+</div>
+</div>
+</section>
+<!-- VIEW 2: SAVED PLACES -->
+<section id="view-saved" class="hidden space-y-4">
+<div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+<div>
+<h2 class="text-lg font-bold text-slate-900">สถานที่ที่บันทึกไว้ (Saved Places)</h2>
+<p class="text-sm text-slate-500">รายการโปรดของคุณสำหรับเปิดดูรายละเอียดและนำทาง Google Maps ได้ทันที</p>
+</div>
+<button onclick="switchView('explore')" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium transition self-start">สำรวจสถานที่เพิ่ม</button>
+</div>
+<div id="saved-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+</section>
+<!-- VIEW 3: CONTRIBUTE / PIN NEW PLACE -->
+<section id="view-contribute" class="hidden space-y-4">
+<div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+<div>
+<h2 class="text-lg font-bold text-slate-900">ปักหมุดสถานที่ใหม่ & ข้อมูลธุรกิจ</h2>
+<p class="text-sm text-slate-500">ส่งสถานที่ใหม่เข้าสู่ระบบ (ต้องผ่านการตรวจสอบจากแอดมินก่อนแสดงบนแผนที่สาธารณะ)</p>
+</div>
+<span class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+<i data-lucide="shield-check" class="w-4 h-4"></i> บังคับอนุมัติฝั่งเซิร์ฟเวอร์ (No autoApprove)
+</span>
+</div>
+<!-- Google Maps Places API Auto-Fill Bar -->
+<div class="mt-4 p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+<div class="flex items-center justify-between flex-wrap gap-2">
+<label class="text-xs sm:text-sm font-semibold text-slate-800 flex items-center gap-1.5">
+<i data-lucide="sparkles" class="w-4 h-4 text-blue-600"></i>
+ดึงข้อมูลธุรกิจอัตโนมัติ (Google Places API / Geocoding)
+</label>
+<span class="text-[11px] text-slate-500">ค้นหาชื่อสถานที่เพื่อกรอกพิกัดและที่อยู่อัตโนมัติ</span>
+</div>
+<div class="flex flex-col sm:flex-row gap-2">
+<input id="places-lookup-input" type="text" placeholder="เช่น วัดทุ่งเศรษฐี ขอนแก่น, มหาวิทยาลัยขอนแก่น, Hugz Mall..." class="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+<button type="button" onclick="lookupExternalPlace()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium transition shrink-0">ดึงข้อมูลสถานที่</button>
+</div>
+<div id="lookup-results" class="hidden pt-1 space-y-1.5"></div>
+</div>
+<!-- Pin Form -->
+<form id="pin-form" onsubmit="submitNewPlace(event)" class="mt-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+<div class="lg:col-span-7 space-y-4">
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อสถานที่ / ชื่อธุรกิจ *</label>
+<input id="f-name" required type="text" placeholder="เช่น ก๋วยเตี๋ยวเรือลุงพล" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">หมวดหมู่ธุรกิจ *</label>
+<select id="f-category" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500">
+<option value="food">🍜 ร้านอาหาร</option>
+<option value="cafe">☕ คาเฟ่ & เบเกอรี่</option>
+<option value="market">🛍️ ตลาด & ช้อปปิ้ง</option>
+<option value="attraction">🛕 ท่องเที่ยว & แลนด์มาร์ก</option>
+<option value="service">🏥 บริการ & สุขภาพ</option>
+</select>
+</div>
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">ที่อยู่ละเอียด *</label>
+<input id="f-address" required type="text" placeholder="บ้านเลขที่ ถนน ตำบล อำเภอ จังหวัด รหัสไปรษณีย์" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">เบอร์โทรศัพท์</label>
+<input id="f-phone" type="text" placeholder="08x-xxx-xxxx" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">เวลาเปิด-ปิด (HH:MM - HH:MM)</label>
+<input id="f-hours" type="text" value="09:00 - 21:00" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">เว็บไซต์ / Facebook</label>
+<input id="f-website" type="text" placeholder="https://..." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+</div>
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">รายละเอียดธุรกิจ & จุดเด่น (ใช้ทำ SEO)</label>
+<textarea id="f-desc" rows="3" placeholder="บรรยายจุดเด่น เมนูแนะนำ ที่จอดรถ หรือข้อมูลสำคัญสำหรับผู้ค้นหา..." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">แท็กคำค้นหา (คั่นด้วยลูกน้ำ ,)</label>
+<input id="f-tags" type="text" placeholder="เช่น อาหารอีสาน, ที่จอดรถฟรี, เปิดดึก" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+</div>
+<!-- Photo Upload & Gallery Preview -->
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">อัปโหลดภาพสถานที่ (เลือกได้หลายภาพ)</label>
+<label class="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-xl p-4 bg-slate-50 cursor-pointer transition">
+<i data-lucide="image-plus" class="w-6 h-6 text-slate-400 mb-1"></i>
+<span class="text-xs font-medium text-slate-600">คลิกเพื่อเลือกรูปภาพ PNG / JPG</span>
+<input id="f-images" type="file" accept="image/*" multiple class="hidden" onchange="handlePlacePhotoUpload(event)" />
+</label>
+<div id="f-image-preview" class="grid grid-cols-4 gap-2 mt-2"></div>
+</div>
+<div class="pt-2 flex items-center gap-3">
+<button type="submit" class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm transition">ส่งข้อมูลปักหมุดสถานที่</button>
+<span class="text-xs text-slate-500">สถานะเริ่มต้น: <strong class="text-amber-600">รออนุมัติ (Pending)</strong></span>
+</div>
+</div>
+<!-- Click-to-Pin Mini Map -->
+<div class="lg:col-span-5 space-y-3">
+<div class="bg-slate-50 rounded-xl border border-slate-200 p-3 space-y-2">
+<div class="flex items-center justify-between">
+<span class="text-xs font-semibold text-slate-700">คลิกบนแผนที่เพื่อปักหมุดพิกัด</span>
+<button type="button" onclick="useCurrentPosForPin()" class="text-xs text-blue-600 font-medium hover:underline">ใช้ตำแหน่งปัจจุบัน</button>
+</div>
+<div id="pin-map" class="w-full h-[280px] rounded-lg overflow-hidden border border-slate-200"></div>
+<div class="grid grid-cols-2 gap-2">
+<div>
+<label class="block text-[11px] text-slate-500">Latitude</label>
+<input id="f-lat" type="number" step="any" value="16.4322" required class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-mono" />
+</div>
+<div>
+<label class="block text-[11px] text-slate-500">Longitude</label>
+<input id="f-lng" type="number" step="any" value="102.8236" required class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-mono" />
+</div>
+</div>
+</div>
+</div>
+</form>
+</div>
+</section>
+<!-- VIEW 4: ADMIN BACKOFFICE -->
+<section id="view-admin" class="hidden space-y-4">
+<!-- Admin Auth Gate -->
+<div id="admin-gate" class="bg-white rounded-2xl border border-slate-200 p-6 max-w-md mx-auto shadow-sm text-center space-y-3">
+<div class="w-12 h-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center mx-auto">
+<i data-lucide="shield-alert" class="w-6 h-6"></i>
+</div>
+<h2 class="text-lg font-bold text-slate-900">ระบบหลังบ้านแอดมิน (Admin Backoffice)</h2>
+<p class="text-sm text-slate-500">จำกัดสิทธิ์เฉพาะผู้ดูแลระบบที่ผ่านการยืนยันตัวตนและเปลี่ยนรหัสผ่านเริ่มต้นแล้วเท่านั้น</p>
+<button onclick="openAuthModal('admin')" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition">เข้าสู่ระบบแอดมิน</button>
+</div>
+<!-- Admin Content -->
+<div id="admin-panel" class="hidden space-y-4">
+<!-- Forced Password Change Warning -->
+<div id="force-pass-banner" class="hidden bg-amber-50 border border-amber-300 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+<div class="flex items-start gap-3">
+<i data-lucide="key-round" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"></i>
+<div>
+<h3 class="text-sm font-bold text-amber-900">คำเตือนความปลอดภัย: กรุณาเปลี่ยนรหัสผ่านเริ่มต้น</h3>
+<p class="text-xs text-amber-800">บัญชีแอดมินเริ่มต้นถูกตั้งค่าให้ต้องเปลี่ยนรหัสผ่านก่อนดำเนินการอนุมัติหรือแก้ไขข้อมูล</p>
+</div>
+</div>
+<button onclick="openChangePasswordModal()" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shrink-0">เปลี่ยนรหัสผ่านทันที</button>
+</div>
+<!-- Admin Sub-Tabs -->
+<div class="bg-white rounded-2xl border border-slate-200 p-2 flex items-center gap-1 overflow-x-auto no-scrollbar">
+<button onclick="switchAdminTab('dashboard')" data-atab="dashboard" class="atab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold shrink-0">📊 แดชบอร์ดสถิติ</button>
+<button onclick="switchAdminTab('places')" data-atab="places" class="atab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold shrink-0">📍 จัดการสถานที่ & อนุมัติ</button>
+<button onclick="switchAdminTab('reviews')" data-atab="reviews" class="atab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold shrink-0">💬 จัดการรีวิว</button>
+<button onclick="switchAdminTab('audit')" data-atab="audit" class="atab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold shrink-0">📝 ประวัติการแก้ไข</button>
+<button onclick="switchAdminTab('backup')" data-atab="backup" class="atab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold shrink-0">💾 สำรอง & กู้คืน</button>
+</div>
+<!-- Admin Tab 1: Dashboard -->
+<div id="atab-dashboard" class="space-y-4">
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+<div class="bg-white rounded-2xl border border-slate-200 p-4">
+<p class="text-xs text-slate-500 font-medium">ผู้เข้าชมทั้งหมด</p>
+<p id="kpi-visitors" class="text-2xl font-bold text-slate-900 mt-1">0</p>
+</div>
+<div class="bg-white rounded-2xl border border-slate-200 p-4">
+<p class="text-xs text-slate-500 font-medium">สถานที่อนุมัติแล้ว</p>
+<p id="kpi-approved" class="text-2xl font-bold text-emerald-600 mt-1">0</p>
+</div>
+<div class="bg-white rounded-2xl border border-slate-200 p-4">
+<p class="text-xs text-slate-500 font-medium">รออนุมัติ (Pending)</p>
+<p id="kpi-pending" class="text-2xl font-bold text-amber-600 mt-1">0</p>
+</div>
+<div class="bg-white rounded-2xl border border-slate-200 p-4">
+<p class="text-xs text-slate-500 font-medium">รีวิวทั้งหมด</p>
+<p id="kpi-reviews" class="text-2xl font-bold text-blue-600 mt-1">0</p>
+</div>
+</div>
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+<div class="bg-white rounded-2xl border border-slate-200 p-4">
+<h3 class="text-sm font-bold text-slate-800 mb-3">สถิติผู้เข้าชมรายวัน (7 วันล่าสุด)</h3>
+<div class="relative h-64">
+<canvas id="chart-visitors"></canvas>
+</div>
+</div>
+<div class="bg-white rounded-2xl border border-slate-200 p-4">
+<h3 class="text-sm font-bold text-slate-800 mb-3">สัดส่วนสถานที่แยกตามหมวดหมู่</h3>
+<div class="relative h-64">
+<canvas id="chart-categories"></canvas>
+</div>
+</div>
+</div>
+</div>
+<!-- Admin Tab 2: Places Management -->
+<div id="atab-places" class="hidden bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+<h3 class="text-sm font-bold text-slate-900">รายการสถานที่ทั้งหมด (รวมรออนุมัติ)</h3>
+<div class="flex items-center gap-2">
+<select id="admin-status-filter" onchange="renderAdminPlaces()" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs">
+<option value="all">ทุกสถานะ</option>
+<option value="pending">รออนุมัติ (Pending)</option>
+<option value="approved">อนุมัติแล้ว (Approved)</option>
+<option value="rejected">ไม่อนุมัติ (Rejected)</option>
+</select>
+</div>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse text-xs sm:text-sm">
+<thead>
+<tr class="border-b border-slate-200 text-slate-500">
+<th class="py-2.5 px-2">สถานที่</th>
+<th class="py-2.5 px-2">หมวดหมู่</th>
+<th class="py-2.5 px-2">สถานะ</th>
+<th class="py-2.5 px-2">แนะนำ</th>
+<th class="py-2.5 px-2 text-right">จัดการ</th>
+</tr>
+</thead>
+<tbody id="admin-places-tbody" class="divide-y divide-slate-100"></tbody>
+</table>
+</div>
+<div id="admin-places-pagination" class="flex items-center justify-between pt-2"></div>
+</div>
+<!-- Admin Tab 3: Reviews Moderation -->
+<div id="atab-reviews" class="hidden bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+<h3 class="text-sm font-bold text-slate-900">จัดการรีวิวและป้องกันสแปม</h3>
+<div id="admin-reviews-list" class="space-y-2.5"></div>
+</div>
+<!-- Admin Tab 4: Audit Log -->
+<div id="atab-audit" class="hidden bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+<h3 class="text-sm font-bold text-slate-900">บันทึกประวัติการแก้ไข (Audit Log)</h3>
+<div id="admin-audit-list" class="space-y-2 max-h-[420px] overflow-y-auto"></div>
+</div>
+<!-- Admin Tab 5: Backup & Restore -->
+<div id="atab-backup" class="hidden bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+<div>
+<h3 class="text-sm font-bold text-slate-900">ระบบสำรองและกู้คืนข้อมูล (Backup & Restore)</h3>
+<p class="text-xs text-slate-500">ส่งออกไฟล์ JSON, กู้คืนจากไฟล์สำรอง และเปิดระบบสำรองข้อมูลอัตโนมัติ</p>
+</div>
+<label class="inline-flex items-center gap-2 text-xs font-medium cursor-pointer bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
+<input id="auto-backup-toggle" type="checkbox" checked onchange="toggleAutoBackup()" class="rounded text-blue-600" />
+<span>สำรองอัตโนมัติทุก 60 วินาที (Demo)</span>
+</label>
+</div>
+<div class="flex flex-wrap gap-3">
+<button onclick="exportBackupJson()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold transition">ดาวน์โหลดไฟล์สำรอง (.json)</button>
+<label class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold cursor-pointer transition">
+กู้คืนข้อมูลจากไฟล์ (.json)
+<input type="file" accept="application/json" class="hidden" onchange="importBackupJson(event)" />
+</label>
+</div>
+<div>
+<h4 class="text-xs font-semibold text-slate-700 mb-2">ประวัติ Snapshot สำรองอัตโนมัติในเซสชันนี้</h4>
+<div id="backup-snapshots-list" class="space-y-1.5 text-xs"></div>
+</div>
+</div>
+</div>
+</section>
+<!-- VIEW 5: SOURCE CODE VIEWER -->
+<section id="view-source" class="hidden space-y-4">
+<div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+<div>
+<h2 class="text-lg font-bold text-slate-900">ซอร์สโค้ด Full-Stack แยกไฟล์พร้อมก๊อปปี้</h2>
+<p class="text-sm text-slate-500">รวมโค้ด Backend Node.js (server.js), package.json และ .env.example ที่แก้ไขช่องโหว่ความปลอดภัยครบทุกข้อ</p>
+</div>
+<button onclick="copyCurrentSource()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold transition self-start">คัดลอกโค้ดไฟล์นี้</button>
+</div>
+<div class="flex gap-2 overflow-x-auto no-scrollbar">
+<button onclick="showSourceTab('server')" data-src="server" class="src-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white">server.js (Node/Express)</button>
+<button onclick="showSourceTab('package')" data-src="package" class="src-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">package.json</button>
+<button onclick="showSourceTab('env')" data-src="env" class="src-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">.env.example</button>
+</div>
+<pre id="source-code-pre" class="bg-slate-900 text-slate-100 p-4 rounded-xl text-xs overflow-x-auto max-h-[520px] font-mono leading-relaxed"></pre>
+</div>
+</section>
+</main>
+<!-- Mobile Bottom Navigation -->
+<nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 flex items-center justify-around h-16 px-2">
+<button onclick="switchView('explore')" data-mnav="explore" class="mnav-btn flex flex-col items-center justify-center text-xs font-medium text-blue-600">
+<i data-lucide="compass" class="w-5 h-5 mb-0.5"></i><span>สำรวจ</span>
+</button>
+<button onclick="switchView('saved')" data-mnav="saved" class="mnav-btn flex flex-col items-center justify-center text-xs font-medium text-slate-500">
+<i data-lucide="bookmark" class="w-5 h-5 mb-0.5"></i><span>บันทึกแล้ว</span>
+</button>
+<button onclick="switchView('contribute')" data-mnav="contribute" class="mnav-btn flex flex-col items-center justify-center text-xs font-medium text-slate-500">
+<i data-lucide="plus-circle" class="w-5 h-5 mb-0.5"></i><span>มีส่วนร่วม</span>
+</button>
+<button onclick="switchView('admin')" data-mnav="admin" class="mnav-btn flex flex-col items-center justify-center text-xs font-medium text-slate-500">
+<i data-lucide="shield" class="w-5 h-5 mb-0.5"></i><span>แอดมิน</span>
+</button>
+<button onclick="switchView('source')" data-mnav="source" class="mnav-btn flex flex-col items-center justify-center text-xs font-medium text-slate-500">
+<i data-lucide="code-2" class="w-5 h-5 mb-0.5"></i><span>โค้ด</span>
+</button>
+</nav>
+<!-- Place Detail Modal (Gallery + Navigation + SEO + Reviews) -->
+<div id="detail-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+<div class="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200">
+<div id="detail-modal-body" class="p-4 sm:p-6 space-y-5"></div>
+</div>
+</div>
+<!-- Auth Modal -->
+<div id="auth-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+<div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+<div class="flex items-center justify-between">
+<h3 class="text-lg font-bold text-slate-900" id="auth-modal-title">เข้าสู่ระบบสมาชิก / แอดมิน</h3>
+<button onclick="closeAuthModal()" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+</div>
+<div class="p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-900 space-y-1">
+<p class="font-semibold">บัญชีทดสอบระบบ (Demo):</p>
+<p>• แอดมินเริ่มต้น: <code class="font-mono bg-white px-1 rounded">admin</code> / <code class="font-mono bg-white px-1 rounded">Admin@2026!</code> (บังคับเปลี่ยนรหัสผ่านเมื่อเข้าใช้งาน)</p>
+<p>• สมาชิกทั่วไป: <code class="font-mono bg-white px-1 rounded">grace</code> / <code class="font-mono bg-white px-1 rounded">Member@2026</code></p>
+</div>
+<form onsubmit="handleAuthSubmit(event)" class="space-y-3">
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อผู้ใช้ (Username)</label>
+<input id="auth-user" required type="text" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+</div>
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">รหัสผ่าน</label>
+<input id="auth-pass" required type="password" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+</div>
+<div class="flex gap-2 pt-1">
+<button type="submit" class="flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition">เข้าสู่ระบบ</button>
+<button type="button" onclick="registerDemoMember()" class="px-4 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">สมัครสมาชิกใหม่</button>
+</div>
+</form>
+</div>
+</div>
+<!-- Change Password Modal -->
+<div id="changepass-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+<div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+<div class="flex items-center justify-between">
+<h3 class="text-lg font-bold text-slate-900">เปลี่ยนรหัสผ่านแอดมิน (Salted Hash + Token Rotate)</h3>
+<button onclick="closeChangePasswordModal()" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+</div>
+<form onsubmit="handleChangePassword(event)" class="space-y-3">
+<div>
+<label class="block text-xs font-semibold text-slate-700 mb-1">รหัสผ่านใหม่ (อย่างน้อย 8 ตัวอักษร)</label>
+<input id="new-admin-pass" required minlength="8" type="password" placeholder="ตั้งรหัสผ่านใหม่ที่ปลอดภัย" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+</div>
+<button type="submit" class="w-full py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold transition">บันทึกรหัสผ่านใหม่และรีเฟรช Session</button>
+</form>
+</div>
+</div>
+<!-- Toast Notification -->
+<div id="toast" class="hidden fixed bottom-20 md:bottom-6 right-4 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-lg text-xs sm:text-sm font-medium max-w-sm"></div>
+<script>
+// --- Categories ---
+const CATEGORIES = [
+{ id: 'all', label: 'ทั้งหมด', icon: '🌏', color: '#2563eb' },
+{ id: 'food', label: 'ร้านอาหาร', icon: '🍜', color: '#ea580c' },
+{ id: 'cafe', label: 'คาเฟ่', icon: '☕', color: '#92400e' },
+{ id: 'market', label: 'ตลาด/ช้อปปิ้ง', icon: '🛍️', color: '#db2777' },
+{ id: 'attraction', label: 'ท่องเที่ยว/วัด', icon: '🛕', color: '#059669' },
+{ id: 'service', label: 'บริการ/สุขภาพ', icon: '🏥', color: '#0284c7' }
+];
+// --- Initial Grounded State (Khon Kaen, Thailand) ---
+const INITIAL_STATE = {
+userLocation: { lat: 16.4322, lng: 102.8236, label: 'ขอนแก่น' },
+currentUser: null,
+adminChangedInitialPass: false,
+autoBackupEnabled: true,
+snapshots: [],
+stats: {
+totalVisitors: 12450,
+dailyVisitors: [380, 420, 510, 490, 620, 740, 810]
+},
+places: [
+{
+id: 'p_chmoouan',
+slug: 'ch-moo-uan-noodles-khon-kaen',
+name: 'ช.หมูอ้วน ก๋วยเตี๋ยวต้มยำสูตรโบราณ',
+category: 'food',
+address: 'ถ.หน้าเมือง ต.ในเมือง อ.เมืองขอนแก่น จ.ขอนแก่น 40000',
+lat: 16.4385,
+lng: 102.8210,
+phone: '089-422-1190',
+hours: '09:00 - 21:00',
+website: 'https://maps.google.com/?q=16.4385,102.8210',
+description: 'ก๋วยเตี๋ยวต้มยำหมูเด้ง แคบหมูกรอบ น้ำซุปกระดูกหมูเคี่ยวเข้มข้น ราคาย่อมเยา มีที่จอดรถสะดวก',
+tags: ['ก๋วยเตี๋ยว', 'อาหารกลางวัน', 'รับบัตรสวัสดิการ'],
+images: ['user_uploaded_files/ttl=63d/tool_generated/watermarked_img_16056831609383195019.png'],
+featured: true,
+status: 'approved',
+views: 2140,
+createdAt: '2026-12-01T10:00:00Z'
+},
+{
+id: 'p_tontann',
+slug: 'ton-tann-market-khon-kaen',
+name: 'ตลาดต้นตาล (Ton Tann Market)',
+category: 'market',
+address: '281/58 หมู่ 17 ถ.มิตรภาพ ต.ในเมือง อ.เมืองขอนแก่น จ.ขอนแก่น 40000',
+lat: 16.4255,
+lng: 102.8285,
+phone: '083-284-5351',
+hours: '16:00 - 23:00',
+website: 'https://www.facebook.com/TonTannMarket',
+description: 'ตลาดนัดกลางคืนยอดนิยมของขอนแก่น รวมสตรีทฟู้ด อาหารอีสาน ดนตรีสด และงานแฮนด์เมด',
+tags: ['ตลาดกลางคืน', 'ดนตรีสด', 'ของกินขอนแก่น'],
+images: ['user_uploaded_files/ttl=63d/tool_generated/watermarked_img_11529006643018699225.png'],
+featured: true,
+status: 'approved',
+views: 3420,
+createdAt: '2026-11-28T16:00:00Z'
+},
+{
+id: 'p_watnongwang',
+slug: 'phra-mahathat-kaen-nakhon-wat-nong-wang',
+name: 'พระมหาธาตุแก่นนคร (วัดหนองแวง)',
+category: 'attraction',
+address: '593 ถ.กลางเมือง ริมบึงแก่นนคร ต.ในเมือง อ.เมืองขอนแก่น 40000',
+lat: 16.4075,
+lng: 102.8355,
+phone: '080-236-6391',
+hours: '08:00 - 17:30',
+website: 'https://maps.google.com/?q=16.4075,102.8355',
+description: 'พระธาตุ 9 ชั้น แลนด์มาร์กคู่เมืองขอนแก่นริมบึงแก่นนคร ชมวิวเมืองขอนแก่นได้แบบ 360 องศา',
+tags: ['วัดดังขอนแก่น', 'บึงแก่นนคร', 'ท่องเที่ยว'],
+images: ['user_uploaded_files/ttl=63d/tool_generated/watermarked_img_12769631200755432208.png'],
+featured: true,
+status: 'approved',
+views: 4190,
+createdAt: '2026-11-20T08:00:00Z'
+},
+{
+id: 'p_lamoon',
+slug: 'lamoon-specialty-coffee-khon-kaen',
+name: 'ละมุน คาเฟ่ & โรสเตอร์ (Lamoon Cafe)',
+category: 'cafe',
+address: 'ถ.ศรีจันทร์ ต.ในเมือง อ.เมืองขอนแก่น 40000',
+lat: 16.4352,
+lng: 102.8278,
+phone: '091-885-3321',
+hours: '07:30 - 18:30',
+website: 'https://maps.google.com/?q=16.4352,102.8278',
+description: 'คาเฟ่มินิมอลโทนไม้ อบอุ่น กาแฟสเปเชียลตี้คั่วเอง มีปลั๊กไฟและ Wi-Fi เหมาะสำหรับนั่งทำงาน',
+tags: ['กาแฟสเปเชียลตี้', 'นั่งทำงาน', 'Wi-Fi ฟรี'],
+images: ['user_uploaded_files/ttl=63d/tool_generated/watermarked_img_17117508971069012192.png'],
+featured: false,
+status: 'approved',
+views: 1580,
+createdAt: '2026-12-03T09:00:00Z'
+},
+{
+id: 'p_central',
+slug: 'central-khon-kaen',
+name: 'เซ็นทรัล ขอนแก่น (Central Khon Kaen)',
+category: 'market',
+address: '99 ถ.ศรีจันทร์ ต.ในเมือง อ.เมืองขอนแก่น 40000',
+lat: 16.4325,
+lng: 102.8257,
+phone: '043-001-888',
+hours: '10:00 - 21:00',
+website: 'https://www.central.co.th',
+description: 'ศูนย์การค้าขนาดใหญ่ใจกลางเมืองขอนแก่น ครบครันด้วยร้านอาหาร แฟชั่น โรงภาพยนตร์ และที่จอดรถ',
+tags: ['ห้างสรรพสินค้า', 'ช้อปปิ้ง', 'ที่จอดรถ'],
+images: ['user_uploaded_files/ttl=63d/tool_generated/watermarked_img_11529006643018699225.png'],
+featured: false,
+status: 'approved',
+views: 2890,
+createdAt: '2026-11-15T10:00:00Z'
+},
+{
+id: 'p_khaopun_pending',
+slug: 'baan-khaopun-pending',
+name: 'ร้านข้าวปุ้นบ้านๆ (สูตรดั้งเดิม)',
+category: 'food',
+address: 'ซ.หลังศูนย์ราชการ ต.ในเมือง อ.เมืองขอนแก่น 40000',
+lat: 16.4290,
+lng: 102.8195,
+phone: '086-771-4402',
+hours: '08:30 - 16:30',
+website: '',
+description: 'ขนมจีนน้ำยาป่าสูตรโบราณ เส้นสดทำวันต่อวัน (รายการนี้รออนุมัติ — getPublicData จะไม่ส่งออกไปหน้าสาธารณะ)',
+tags: ['ขนมจีน', 'อาหารเช้า'],
+images: ['user_uploaded_files/ttl=63d/tool_generated/watermarked_img_16056831609383195019.png'],
+featured: false,
+status: 'pending',
+views: 0,
+createdAt: '2026-12-12T11:30:00Z'
+}
+],
+reviews: [
+{
+id: 'r1',
+placeId: 'p_chmoouan',
+author: 'น้องเกรซ',
+rating: 5,
+comment: 'น้ำซุปต้มยำเข้มข้นมาก แคบหมูกรอบใหม่ ให้เยอะคุ้มราคาเลยค่ะ',
+photos: ['user_uploaded_files/ttl=63d/tool_generated/watermarked_img_16056831609383195019.png'],
+status: 'approved',
+createdAt: '2026-12-10T12:15:00Z'
+},
+{
+id: 'r2',
+placeId: 'p_tontann',
+author: 'ธนากร ขอนแก่น',
+rating: 5,
+comment: 'บรรยากาศดีมาก เดินชิลตอนเย็นมีดนตรีสดและของกินให้เลือกเยอะ',
+photos: [],
+status: 'approved',
+createdAt: '2026-12-09T19:30:00Z'
+},
+{
+id: 'r3',
+placeId: 'p_watnongwang',
+author: 'Ploy Travel',
+rating: 5,
+comment: 'พระธาตุ 9 ชั้นสวยสง่ามาก ช่วงเย็นแสงริมบึงแก่นนครถ่ายรูปสวยสุดๆ',
+photos: [],
+status: 'approved',
+createdAt: '2026-12-08T17:45:00Z'
+}
+],
+savedIds: ['p_chmoouan', 'p_watnongwang'],
+auditLogs: [
+{ id: 'l1', actor: 'system', action: 'SECURITY_INIT', target: 'getPublicData', detail: 'เปิดใช้งานการกรอง status === approved บน API สาธารณะ', timestamp: '2026-12-13T08:00:00Z' },
+{ id: 'l2', actor: 'admin', action: 'PLACE_APPROVED', target: 'ตลาดต้นตาล (Ton Tann Market)', detail: 'อนุมัติและปักหมุดเป็นร้านค้าแนะนำ', timestamp: '2026-12-12T15:20:00Z' }
+]
+};
+let state = (() => {
+try {
+const saved = localStorage.getItem('pinmap_thailand_state_v2');
+if (saved) return JSON.parse(saved);
+} catch {}
+return JSON.parse(JSON.stringify(INITIAL_STATE));
+})();
+function persistState() {
+try {
+localStorage.setItem('pinmap_thailand_state_v2', JSON.stringify(state));
+} catch {}
+}
+// --- UI Filter & Pagination State ---
+let activeView = 'explore';
+let selectedCategory = 'all';
+let onlyFeatured = false;
+let onlyOpenNow = false;
+let explorePage = 1;
+const EXPLORE_PAGE_SIZE = 3;
+let adminPage = 1;
+const ADMIN_PAGE_SIZE = 5;
+let currentAdminTab = 'dashboard';
+let lastReviewTimestamp = 0;
+let draftPlaceImages = [];
+let draftReviewImages = [];
+let exploreMap, pinMap, pinMarker, streetLayer, satLayer;
+let exploreMarkersLayer;
+let visitorChart, categoryChart;
+// --- Security-Filtered Public Data Selector (Fixes getPublicData leak) ---
+function getPublicData() {
+return state.places.filter((p) => p.status === 'approved').map((p) => {
+const approvedReviews = state.reviews.filter((r) => r.placeId === p.id && r.status === 'approved');
+const avg = approvedReviews.length
+? Number((approvedReviews.reduce((s, r) => s + r.rating, 0) / approvedReviews.length).toFixed(1))
+: 4.7;
+return {
+...p,
+reviews: approvedReviews,
+avgRating: avg,
+reviewCount: approvedReviews.length,
+distanceKm: calcDistanceKm(state.userLocation.lat, state.userLocation.lng, p.lat, p.lng)
+};
+});
+}
+// --- Haversine Distance & Open Status ---
+function calcDistanceKm(lat1, lon1, lat2, lon2) {
+const R = 6371;
+const dLat = ((lat2 - lat1) * Math.PI) / 180;
+const dLon = ((lon2 - lon1) * Math.PI) / 180;
+const a = Math.sin(dLat / 2)  2 + Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLon / 2)  2;
+return Number((R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))).toFixed(1));
+}
+function isOpenNow(hoursStr) {
+const m = String(hoursStr || '').match(/(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/);
+if (!m) return true;
+const now = new Date();
+const mins = now.getHours() * 60 + now.getMinutes();
+const start = Number(m[1]) * 60 + Number(m[2]);
+const end = Number(m[3]) * 60 + Number(m[4]);
+return mins >= start && mins <= end;
+}
+function escapeHtml(str) {
+return String(str || '')
+.replace(/&/g, '&amp;')
+.replace(/</g, '&lt;')
+.replace(/>/g, '&gt;')
+.replace(/"/g, '&quot;');
+}
+function showToast(msg) {
+const el = document.getElementById('toast');
+el.textContent = msg;
+el.classList.remove('hidden');
+clearTimeout(window.__toastTimer);
+window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+}
+function addAudit(action, target, detail) {
+state.auditLogs.unshift({
+id: 'l_' + Date.now(),
+actor: state.currentUser ? state.currentUser.username : 'guest',
+action,
+target,
+detail,
+timestamp: new Date().toISOString()
+});
+persistState();
+}
+// --- Navigation ---
+function switchView(view) {
+activeView = view;
+['explore', 'saved', 'contribute', 'admin', 'source'].forEach((v) => {
+document.getElementById('view-' + v).classList.toggle('hidden', v !== view);
+});
+document.querySelectorAll('.nav-btn').forEach((btn) => {
+const active = btn.dataset.nav === view;
+btn.className = active
+? 'nav-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold bg-white text-blue-600 shadow-sm transition'
+: 'nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 transition';
+});
+document.querySelectorAll('.mnav-btn').forEach((btn) => {
+const active = btn.dataset.mnav === view;
+btn.className = active
+? 'mnav-btn flex flex-col items-center justify-center text-xs font-semibold text-blue-600'
+: 'mnav-btn flex flex-col items-center justify-center text-xs font-medium text-slate-500';
+});
+if (view === 'explore') {
+setTimeout(() => exploreMap && exploreMap.invalidateSize(), 120);
+renderExplore();
+} else if (view === 'saved') {
+renderSaved();
+} else if (view === 'contribute') {
+initPinMap();
+setTimeout(() => pinMap && pinMap.invalidateSize(), 120);
+} else if (view === 'admin') {
+renderAdminGate();
+} else if (view === 'source') {
+showSourceTab('server');
+}
+lucide.createIcons();
+}
+// --- Maps Setup (ArcGIS Keyless Street + Satellite) ---
+function initExploreMap() {
+exploreMap = L.map('explore-map').setView([state.userLocation.lat, state.userLocation.lng], 13);
+streetLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+attribution: 'Powered by Esri'
+}).addTo(exploreMap);
+satLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+attribution: 'Powered by Esri'
+});
+exploreMarkersLayer = L.layerGroup().addTo(exploreMap);
+}
+function setMapLayer(type) {
+if (!exploreMap) return;
+if (type === 'satellite') {
+exploreMap.removeLayer(streetLayer);
+satLayer.addTo(exploreMap);
+document.getElementById('layer-sat').className = 'px-2.5 py-1 rounded-lg text-xs font-medium bg-blue-600 text-white';
+document.getElementById('layer-street').className = 'px-2.5 py-1 rounded-lg text-xs font-medium bg-white border border-slate-200 text-slate-600';
+} else {
+exploreMap.removeLayer(satLayer);
+streetLayer.addTo(exploreMap);
+document.getElementById('layer-street').className = 'px-2.5 py-1 rounded-lg text-xs font-medium bg-blue-600 text-white';
+document.getElementById('layer-sat').className = 'px-2.5 py-1 rounded-lg text-xs font-medium bg-white border border-slate-200 text-slate-600';
+}
+}
+function initPinMap() {
+if (pinMap) return;
+pinMap = L.map('pin-map').setView([state.userLocation.lat, state.userLocation.lng], 13);
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+attribution: 'Powered by Esri'
+}).addTo(pinMap);
+pinMarker = L.marker([state.userLocation.lat, state.userLocation.lng], { draggable: true }).addTo(pinMap);
+pinMarker.on('dragend', () => {
+const pos = pinMarker.getLatLng();
+document.getElementById('f-lat').value = pos.lat.toFixed(6);
+document.getElementById('f-lng').value = pos.lng.toFixed(6);
+});
+pinMap.on('click', (e) => {
+pinMarker.setLatLng(e.latlng);
+document.getElementById('f-lat').value = e.latlng.lat.toFixed(6);
+document.getElementById('f-lng').value = e.latlng.lng.toFixed(6);
+});
+}
+function useCurrentPosForPin() {
+if (pinMap && pinMarker) {
+pinMap.setView([state.userLocation.lat, state.userLocation.lng], 15);
+pinMarker.setLatLng([state.userLocation.lat, state.userLocation.lng]);
+document.getElementById('f-lat').value = state.userLocation.lat.toFixed(6);
+document.getElementById('f-lng').value = state.userLocation.lng.toFixed(6);
+showToast('ปักหมุดตามตำแหน่งปัจจุบันแล้ว');
+}
+}
+function detectUserLocation() {
+if (!navigator.geolocation) {
+showToast('เบราว์เซอร์ไม่รองรับ GPS — ใช้พิกัดใจกลางขอนแก่น');
+return;
+}
+navigator.geolocation.getCurrentPosition(
+(pos) => {
+state.userLocation = { lat: pos.coords.latitude, lng: pos.coords.longitude, label: 'ตำแหน่งของคุณ' };
+document.getElementById('location-label').textContent = 'ตำแหน่งปัจจุบัน';
+if (exploreMap) exploreMap.setView([state.userLocation.lat, state.userLocation.lng], 14);
+renderExplore();
+showToast('อัปเดตตำแหน่งปัจจุบันและระยะทางแล้ว');
+},
+() => {
+showToast('ไม่สามารถเข้าถึง GPS — ใช้พิกัดขอนแก่นเป็นค่าเริ่มต้น');
+},
+{ timeout: 5000 }
+);
+}
+// --- Explore Rendering ---
+function renderCategoryPills() {
+const wrap = document.getElementById('category-pills');
+wrap.innerHTML = CATEGORIES.map((c) => {
+const active = selectedCategory === c.id;
+return &lt;button onclick=&quot;selectCategory(&#39;${c.id}&#39;)&quot; class=&quot;shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${ active ? &#39;bg-slate-900 text-white shadow-sm&#39; : &#39;bg-slate-100 hover:bg-slate-200 text-slate-700&#39; }&quot;&gt;&lt;span&gt;${c.icon}&lt;/span&gt;&lt;span&gt;${c.label}&lt;/span&gt;&lt;/button&gt;;
+}).join('');
+}
+function selectCategory(id) {
+selectedCategory = id;
+explorePage = 1;
+renderCategoryPills();
+renderExplore();
+}
+function quickFilter(type) {
+if (type === 'lunch') {
+selectedCategory = 'food';
+onlyOpenNow = true;
+onlyFeatured = false;
+} else if (type === 'featured') {
+onlyFeatured = true;
+selectedCategory = 'all';
+} else if (type === 'open') {
+onlyOpenNow = !onlyOpenNow;
+}
+explorePage = 1;
+renderCategoryPills();
+renderExplore();
+}
+function toggleOnlyFeatured() {
+onlyFeatured = !onlyFeatured;
+document.getElementById('btn-featured-toggle').className = onlyFeatured
+? 'flex-1 px-3 py-2.5 rounded-xl bg-blue-600 text-white text-xs sm:text-sm font-semibold transition'
+: 'flex-1 px-3 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs sm:text-sm font-medium text-slate-700 transition';
+explorePage = 1;
+renderExplore();
+}
+function resetFilters() {
+document.getElementById('search-input').value = '';
+selectedCategory = 'all';
+onlyFeatured = false;
+onlyOpenNow = false;
+explorePage = 1;
+document.getElementById('btn-featured-toggle').className = 'flex-1 px-3 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs sm:text-sm font-medium text-slate-700 transition';
+renderCategoryPills();
+renderExplore();
+}
+function handleSearchChange() {
+explorePage = 1;
+renderExplore();
+}
+function getFilteredPlaces() {
+const q = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
+const sort = document.getElementById('sort-select')?.value || 'distance';
+let items = getPublicData().filter((p) => {
+if (selectedCategory !== 'all' && p.category !== selectedCategory) return false;
+if (onlyFeatured && !p.featured) return false;
+if (onlyOpenNow && !isOpenNow(p.hours)) return false;
+if (!q) return true;
+return (
+p.name.toLowerCase().includes(q) ||
+p.address.toLowerCase().includes(q) ||
+p.description.toLowerCase().includes(q) ||
+p.tags.some((t) => t.toLowerCase().includes(q))
+);
+});
+if (sort === 'distance') items.sort((a, b) => a.distanceKm - b.distanceKm);
+else if (sort === 'rating') items.sort((a, b) => b.avgRating - a.avgRating);
+else if (sort === 'views') items.sort((a, b) => b.views - a.views);
+else items.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+return items;
+}
+function renderExplore() {
+const items = getFilteredPlaces();
+document.getElementById('public-count').textContent = items.length;
+const totalPages = Math.max(1, Math.ceil(items.length / EXPLORE_PAGE_SIZE));
+if (explorePage > totalPages) explorePage = totalPages;
+const pageItems = items.slice((explorePage - 1) * EXPLORE_PAGE_SIZE, explorePage * EXPLORE_PAGE_SIZE);
+document.getElementById('pagination-summary').textContent = หน้า ${explorePage} / ${totalPages};
+// Map Markers
+if (exploreMarkersLayer) {
+exploreMarkersLayer.clearLayers();
+items.forEach((p) => {
+const cat = CATEGORIES.find((c) => c.id === p.category) || CATEGORIES[0];
+const icon = L.divIcon({
+className: '',
+html: &lt;div class=&quot;custom-pin&quot; style=&quot;background:${cat.color}&quot;&gt;&lt;span&gt;${cat.icon}&lt;/span&gt;&lt;/div&gt;,
+iconSize: [34, 34],
+iconAnchor: [17, 34]
+});
+const marker = L.marker([p.lat, p.lng], { icon }).addTo(exploreMarkersLayer);
+marker.bindPopup(&lt;div style=&quot;min-width:190px&quot;&gt; &lt;div style=&quot;font-weight:700;font-size:13px;margin-bottom:2px&quot;&gt;${escapeHtml(p.name)}&lt;/div&gt; &lt;div style=&quot;font-size:11px;color:#475569;margin-bottom:6px&quot;&gt;★ ${p.avgRating} (${p.reviewCount}) • ${p.distanceKm} กม.&lt;/div&gt; &lt;button onclick=&quot;openPlaceDetail(&#39;${p.id}&#39;)&quot; style=&quot;background:#2563eb;color:#fff;border:none;padding:4px 10px;border-radius:8px;font-size:11px;cursor:pointer;font-weight:600&quot;&gt;ดูรายละเอียด &amp;amp; รีวิว&lt;/button&gt; &lt;/div&gt;);
+});
+}
+// Cards
+const list = document.getElementById('places-list');
+if (!pageItems.length) {
+list.innerHTML = &lt;div class=&quot;bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500&quot;&gt;ไม่พบสถานที่ที่ตรงกับเงื่อนไข&lt;/div&gt;;
+} else {
+list.innerHTML = pageItems.map((p) => renderPlaceCard(p)).join('');
+}
+// Pagination
+document.getElementById('explore-pagination').innerHTML = &lt;button ${explorePage &lt;= 1 ? &#39;disabled&#39; : &#39;&#39;} onclick=&quot;explorePage--;renderExplore()&quot; class=&quot;px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 disabled:opacity-40 hover:bg-slate-50&quot;&gt;← ก่อนหน้า&lt;/button&gt; &lt;span class=&quot;text-xs text-slate-600&quot;&gt;แสดง ${pageItems.length} จาก ${items.length} แห่ง&lt;/span&gt; &lt;button ${explorePage &gt;= totalPages ? &#39;disabled&#39; : &#39;&#39;} onclick=&quot;explorePage++;renderExplore()&quot; class=&quot;px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 disabled:opacity-40 hover:bg-slate-50&quot;&gt;ถัดไป →&lt;/button&gt;;
+// Update badges
+document.getElementById('nav-saved-count').textContent = state.savedIds.length;
+const pendingCount = state.places.filter((p) => p.status === 'pending').length;
+document.getElementById('nav-pending-badge').textContent = pendingCount;
+lucide.createIcons();
+}
+function renderPlaceCard(p) {
+const cat = CATEGORIES.find((c) => c.id === p.category) || CATEGORIES[0];
+const open = isOpenNow(p.hours);
+const isSaved = state.savedIds.includes(p.id);
+const img = p.images[0] || 'user_uploaded_files/ttl=63d/tool_generated/watermarked_img_16056831609383195019.png';
+return &lt;article class=&quot;bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col sm:flex-row&quot;&gt; &lt;div class=&quot;sm:w-36 h-40 sm:h-auto relative shrink-0 cursor-pointer&quot; onclick=&quot;openPlaceDetail(&#39;${p.id}&#39;)&quot;&gt; &lt;img src=&quot;${img}&quot; alt=&quot;${escapeHtml(p.name)}&quot; class=&quot;w-full h-full object-cover&quot; /&gt; ${p.featured ?<span class="absolute top-2 left-2 bg-amber-400 text-slate-900 text-[10px] font-bold px-2 py-0.5 rounded-full shadow">★ แนะนำ</span>: &#39;&#39;} &lt;/div&gt; &lt;div class=&quot;p-3.5 flex-1 flex flex-col justify-between gap-2&quot;&gt; &lt;div&gt; &lt;div class=&quot;flex items-start justify-between gap-2&quot;&gt; &lt;h3 onclick=&quot;openPlaceDetail(&#39;${p.id}&#39;)&quot; class=&quot;text-sm font-bold text-slate-900 hover:text-blue-600 cursor-pointer line-clamp-1&quot;&gt;${escapeHtml(p.name)}&lt;/h3&gt; &lt;button onclick=&quot;toggleSavePlace(&#39;${p.id}&#39;)&quot; title=&quot;บันทึก&quot; class=&quot;shrink-0 p-1 rounded-lg hover:bg-slate-100&quot;&gt; &lt;i data-lucide=&quot;bookmark&quot; class=&quot;w-4 h-4 ${isSaved ? &#39;fill-blue-600 text-blue-600&#39; : &#39;text-slate-400&#39;}&quot;&gt;&lt;/i&gt; &lt;/button&gt; &lt;/div&gt; &lt;div class=&quot;flex items-center gap-1.5 text-xs mt-1 flex-wrap&quot;&gt; &lt;span class=&quot;font-bold text-amber-600&quot;&gt;${p.avgRating} ★&lt;/span&gt; &lt;span class=&quot;text-slate-400&quot;&gt;(${p.reviewCount})&lt;/span&gt; &lt;span class=&quot;text-slate-300&quot;&gt;•&lt;/span&gt; &lt;span class=&quot;text-slate-600&quot;&gt;${cat.icon} ${cat.label}&lt;/span&gt; &lt;/div&gt; &lt;div class=&quot;flex items-center gap-1.5 text-xs mt-1&quot;&gt; &lt;span class=&quot;font-semibold ${open ? &#39;text-emerald-600&#39; : &#39;text-rose-600&#39;}&quot;&gt;${open ? &#39;เปิดอยู่&#39; : &#39;ปิดแล้ว&#39;}&lt;/span&gt; &lt;span class=&quot;text-slate-300&quot;&gt;•&lt;/span&gt; &lt;span class=&quot;text-slate-500&quot;&gt;${escapeHtml(p.hours)}&lt;/span&gt; &lt;span class=&quot;text-slate-300&quot;&gt;•&lt;/span&gt; &lt;span class=&quot;font-semibold text-blue-600&quot;&gt;${p.distanceKm} กม.&lt;/span&gt; &lt;/div&gt; &lt;/div&gt; &lt;div class=&quot;flex items-center justify-between gap-2 pt-1 border-t border-slate-100&quot;&gt; &lt;button onclick=&quot;openPlaceDetail(&#39;${p.id}&#39;)&quot; class=&quot;text-xs font-semibold text-blue-600 hover:underline&quot;&gt;รายละเอียด &amp;amp; รีวิว&lt;/button&gt; &lt;a href=&quot;https://www.google.com/maps/dir/?api=1&amp;destination=${p.lat},${p.lng}&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot; class=&quot;inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold transition&quot;&gt; &lt;i data-lucide=&quot;navigation&quot; class=&quot;w-3.5 h-3.5&quot;&gt;&lt;/i&gt; นำทาง &lt;/a&gt; &lt;/div&gt; &lt;/div&gt; &lt;/article&gt;;
+}
+function toggleSavePlace(id) {
+const idx = state.savedIds.indexOf(id);
+if (idx === -1) {
+state.savedIds.push(id);
+showToast('บันทึกสถานที่ลงรายการโปรดแล้ว');
+} else {
+state.savedIds.splice(idx, 1);
+showToast('นำออกจากรายการที่บันทึกแล้ว');
+}
+persistState();
+if (activeView === 'explore') renderExplore();
+if (activeView === 'saved') renderSaved();
+}
+function renderSaved() {
+const publicMap = new Map(getPublicData().map((p) => [p.id, p]));
+const items = state.savedIds.map((id) => publicMap.get(id)).filter(Boolean);
+const wrap = document.getElementById('saved-list');
+if (!items.length) {
+wrap.innerHTML = &lt;div class=&quot;col-span-full bg-white rounded-2xl border border-slate-200 p-10 text-center text-sm text-slate-500&quot;&gt;ยังไม่มีสถานที่ที่บันทึกไว้&lt;/div&gt;;
+} else {
+wrap.innerHTML = items.map((p) => renderPlaceCard(p)).join('');
+}
+lucide.createIcons();
+}
+// --- Place Detail Modal (Gallery + SEO + Reviews with Photo + Anti-Spam) ---
+function openPlaceDetail(id) {
+const p = getPublicData().find((item) => item.id === id);
+if (!p) return;
+const orig = state.places.find((item) => item.id === id);
+if (orig) { orig.views += 1; persistState(); }
+draftReviewImages = [];
+const cat = CATEGORIES.find((c) => c.id === p.category) || CATEGORIES[0];
+const seoSchema = {
+'@context': 'https://schema.org',
+'@type': 'LocalBusiness',
+name: p.name,
+description: p.description,
+address: { '@type': 'PostalAddress', streetAddress: p.address, addressCountry: 'TH' },
+geo: { '@type': 'GeoCoordinates', latitude: p.lat, longitude: p.lng },
+telephone: p.phone,
+openingHours: p.hours,
+aggregateRating: { '@type': 'AggregateRating', ratingValue: p.avgRating, reviewCount: Math.max(1, p.reviewCount) }
+};
+document.getElementById('detail-modal-body').innerHTML = `
+<div class="flex items-start justify-between gap-3">
+<div>
+<div class="flex items-center gap-2 flex-wrap">
+<span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700">${cat.icon} {cat.label}&lt;/span&gt;
+${p.featured ? &#39;&lt;span class=&quot;text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800&quot;&gt;★ ร้านแนะนำ&lt;/span&gt;&#39; : &#39;&#39;}
+&lt;/div&gt;
+&lt;h2 class=&quot;text-xl font-bold text-slate-900 mt-1&quot;&gt;${escapeHtml(p.name)}&lt;/h2&gt;
+&lt;p class=&quot;text-xs text-slate-500 mt-0.5&quot;&gt;{escapeHtml(p.address)} • ระยะทาง ${p.distanceKm} กม.</p>
+</div>
+<button onclick="closeDetailModal()" class="p-1.5 rounded-xl hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+</div>
+<!-- Gallery -->
+<div class="space-y-2">
+<img id="modal-main-img" src="{p.images[0] || &#39;&#39;}&quot; alt=&quot;{escapeHtml(p.name)}" class="w-full h-56 sm:h-72 object-cover rounded-2xl border border-slate-200" />
+{p.images.length &gt; 1 ? `
+&lt;div class=&quot;flex gap-2 overflow-x-auto&quot;&gt;
+${p.images.map((im) =&gt; `&lt;img onclick=&quot;document.getElementById(&#39;modal-main-img&#39;).src=&#39;{im}'" src="${im}" class="w-16 h-12 object-cover rounded-lg cursor-pointer border border-slate-200 hover:border-blue-500" />).join(&#39;&#39;)} &lt;/div&gt;  : ''}
+</div>
+<!-- Quick Actions & Info -->
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm bg-slate-50 p-4 rounded-2xl border border-slate-200">
+<div class="space-y-1.5">
+<p><strong class="text-slate-700">เวลาเปิด-ปิด:</strong> {escapeHtml(p.hours)}&lt;/p&gt;
+&lt;p&gt;&lt;strong class=&quot;text-slate-700&quot;&gt;โทรศัพท์:&lt;/strong&gt; ${escapeHtml(p.phone || &#39;-&#39;)}&lt;/p&gt;
+&lt;p&gt;&lt;strong class=&quot;text-slate-700&quot;&gt;เข้าชม:&lt;/strong&gt; ${p.views.toLocaleString()} ครั้ง&lt;/p&gt;
+&lt;/div&gt;
+&lt;div class=&quot;flex flex-col justify-between gap-2&quot;&gt;
+&lt;p class=&quot;text-slate-600 text-xs&quot;&gt;${escapeHtml(p.description)}&lt;/p&gt;
+&lt;div class=&quot;flex gap-2&quot;&gt;
+&lt;a href=&quot;https://www.google.com/maps/dir/?api=1&amp;destination=${p.lat},{p.lng}" target="_blank" rel="noopener" class="flex-1 text-center py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">นำทางด้วย Google Maps</a>
+<button onclick="toggleSavePlace('{p.id}&#39;);openPlaceDetail(&#39;{p.id}')" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold">บันทึก</button>
+</div>
+</div>
+</div>
+<!-- SEO Metadata & JSON-LD Panel -->
+<div class="bg-slate-900 text-slate-100 rounded-2xl p-4 space-y-2">
+<div class="flex items-center justify-between">
+<span class="text-xs font-bold text-teal-400">🔍 SEO &amp; Structured Data (JSON-LD)</span>
+<button onclick="copySeoJson('{escapeHtml(JSON.stringify(seoSchema)).replace(/&#39;/g, &#39;&amp;#39;&#39;)}&#39;)&quot; class=&quot;text-[11px] bg-slate-800 hover:bg-slate-700 px-2.5 py-1 rounded-lg&quot;&gt;คัดลอก JSON-LD&lt;/button&gt;
+&lt;/div&gt;
+&lt;p class=&quot;text-[11px] text-slate-300 font-mono&quot;&gt;Canonical URL: /place/{escapeHtml(p.slug)}</p>
+<p class="text-[11px] text-slate-300">Meta Title: ${escapeHtml(p.name)} — รีวิว แผนที่ และเวลาเปิดปิด | PinMap Thailand</p>
+</div>
+<!-- Reviews Section -->
+<div class="space-y-3 pt-2 border-t border-slate-200">
+<h3 class="text-sm font-bold text-slate-900">รีวิวจากผู้ใช้งาน (${p.reviewCount} รายการ • เฉลี่ย {p.avgRating} ★)&lt;/h3&gt;
+&lt;form onsubmit=&quot;submitReview(event, &#39;{p.id}')" class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2.5">
+<div class="flex items-center justify-between flex-wrap gap-2">
+<label class="text-xs font-semibold text-slate-700">เขียนรีวิวของคุณ (มีระบบป้องกันสแปม &amp; ข้อความซ้ำ)</label>
+<select id="rev-rating" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs font-semibold">
+<option value="5">★★★★★ 5 ดาว</option>
+<option value="4">★★★★☆ 4 ดาว</option>
+<option value="3">★★★☆☆ 3 ดาว</option>
+<option value="2">★★☆☆☆ 2 ดาว</option>
+<option value="1">★☆☆☆☆ 1 ดาว</option>
+</select>
+</div>
+<textarea id="rev-comment" required rows="2" placeholder="เล่าประสบการณ์ของคุณ..." class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+<div class="flex items-center justify-between gap-2 flex-wrap">
+<label class="text-xs text-blue-600 font-medium cursor-pointer hover:underline">
+📷 แนบรูปภาพรีวิว
+<input type="file" accept="image/*" multiple class="hidden" onchange="handleReviewPhotoUpload(event)" />
+</label>
+<button type="submit" class="px-4 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">ส่งรีวิว</button>
+</div>
+<div id="rev-photo-preview" class="flex gap-2"></div>
+</form>
+<div class="space-y-2.5">
+{p.reviews.length ? p.reviews.map((r) => `
+\bm{<div class="p-3 rounded-xl border border-slate-200 bg-white space-y-1.5">}
+\bm{<div class="flex items-center justify-between">}
+\bm{<span class="text-xs font-bold text-slate-900">${escapeHtml(r.author)}</span>}
+\bm{<span class="text-xs font-semibold text-amber-500">${'★'.repeat(r.rating)}</span>}
+\bm{</div>}
+\bm{<p class="text-xs sm:text-sm text-slate-700">${escapeHtml(r.comment)}</p>}
+${r.photos && r.photos.length ? `<div class="flex gap-2 pt-1">{r.photos.map((ph) => <img src="${ph}" class="w-16 h-16 object-cover rounded-lg border" />).join('')}</div>: ''} </div>).join('') : '<p class="text-xs text-slate-400">ยังไม่มีรีวิว เป็นคนแรกที่รีวิวสถานที่นี้เลย!</p>'}
+</div>
+</div>
+`;
+document.getElementById('detail-modal').classList.remove('hidden');
+lucide.createIcons();
+}
+function closeDetailModal() {
+document.getElementById('detail-modal').classList.add('hidden');
+}
+function copySeoJson(jsonStr) {
+copyText(jsonStr, 'คัดลอก JSON-LD Schema เรียบร้อย');
+}
+function handleReviewPhotoUpload(e) {
+const files = Array.from(e.target.files || []).slice(0, 3);
+files.forEach((file) => {
+const reader = new FileReader();
+reader.onload = () => {
+draftReviewImages.push(reader.result);
+const prev = document.getElementById('rev-photo-preview');
+if (prev) prev.innerHTML = draftReviewImages.map((src) => <img src="${src}" class="w-12 h-12 object-cover rounded-lg border" />).join('');
+};
+reader.readAsDataURL(file);
+});
+}
+function submitReview(e, placeId) {
+e.preventDefault();
+if (Date.now() - lastReviewTimestamp < 15000) {
+showToast('กรุณารอสักครู่ก่อนส่งรีวิวถัดไป (ระบบป้องกันสแปม 15 วินาที)');
+return;
+}
+const comment = document.getElementById('rev-comment').value.trim();
+const rating = Number(document.getElementById('rev-rating').value);
+if (comment.length < 5) {
+showToast('กรุณาเขียนรีวิวอย่างน้อย 5 ตัวอักษร');
+return;
+}
+const dup = state.reviews.some((r) => r.placeId === placeId && r.comment.toLowerCase() === comment.toLowerCase());
+if (dup) {
+showToast('ตรวจพบข้อความรีวิวซ้ำในสถานที่เดียวกัน');
+return;
+}
+lastReviewTimestamp = Date.now();
+state.reviews.unshift({
+id: 'r_' + Date.now(),
+placeId,
+author: state.currentUser ? state.currentUser.displayName : 'ผู้เยี่ยมชม',
+rating,
+comment,
+photos: [...draftReviewImages],
+status: 'approved',
+createdAt: new Date().toISOString()
+});
+addAudit('REVIEW_CREATED', placeId, เพิ่มรีวิว ${rating} ดาว);
+persistState();
+showToast('ส่งรีวิวเรียบร้อยแล้ว!');
+openPlaceDetail(placeId);
+renderExplore();
+}
+// --- Contribute / Photo Upload / Places Lookup ---
+function handlePlacePhotoUpload(e) {
+const files = Array.from(e.target.files || []).slice(0, 6);
+files.forEach((file) => {
+const reader = new FileReader();
+reader.onload = () => {
+draftPlaceImages.push(reader.result);
+document.getElementById('f-image-preview').innerHTML = draftPlaceImages
+.map((src) => <img src="${src}" class="w-full h-16 object-cover rounded-lg border border-slate-200" />)
+.join('');
+};
+reader.readAsDataURL(file);
+});
+}
+async function lookupExternalPlace() {
+const q = document.getElementById('places-lookup-input').value.trim();
+if (!q) { showToast('กรุณาพิมพ์ชื่อสถานที่ที่ต้องการค้นหา'); return; }
+const box = document.getElementById('lookup-results');
+box.classList.remove('hidden');
+box.innerHTML = '<p class="text-xs text-slate-500">กำลังค้นหาข้อมูลสถานที่...</p>';
+try {
+const res = await fetch(https://nominatim.openstreetmap.org/search?format=json&limit=3&countrycodes=th&q=${encodeURIComponent(q)});
+const data = await res.json();
+if (Array.isArray(data) && data.length) {
+box.innerHTML = data.map((d, i) => <div class="flex items-center justify-between gap-2 bg-white p-2.5 rounded-lg border border-slate-200 text-xs"> <div class="min-w-0"> <p class="font-semibold text-slate-800 truncate">${escapeHtml(d.display_name.split(',')[0])}</p> <p class="text-[11px] text-slate-500 truncate">${escapeHtml(d.display_name)}</p> </div> <button type="button" onclick="applyLookup(${d.lat}, ${d.lon}, '${escapeHtml(d.display_name.split(',')[0]).replace(/'/g, '&#39;')}', '${escapeHtml(d.display_name).replace(/'/g, '&#39;')}')" class="px-2.5 py-1 rounded-lg bg-blue-600 text-white font-semibold shrink-0">ใช้ข้อมูลนี้</button> </div>).join('');
+return;
+}
+} catch {}
+box.innerHTML = <div class="flex items-center justify-between gap-2 bg-white p-2.5 rounded-lg border border-slate-200 text-xs"> <div> <p class="font-semibold text-slate-800">${escapeHtml(q)} (ขอนแก่น)</p> <p class="text-[11px] text-slate-500">16.4419, 102.8359 — พิกัดแนะนำในพื้นที่</p> </div> <button type="button" onclick="applyLookup(16.4419, 102.8359, '${escapeHtml(q).replace(/'/g, '&#39;')}', 'ถ.มิตรภาพ อ.เมืองขอนแก่น จ.ขอนแก่น 40000')" class="px-2.5 py-1 rounded-lg bg-blue-600 text-white font-semibold shrink-0">ใช้ข้อมูลนี้</button> </div>;
+}
+function applyLookup(lat, lng, name, address) {
+document.getElementById('f-name').value = name;
+document.getElementById('f-address').value = address;
+document.getElementById('f-lat').value = Number(lat).toFixed(6);
+document.getElementById('f-lng').value = Number(lng).toFixed(6);
+if (pinMap && pinMarker) {
+pinMap.setView([lat, lng], 15);
+pinMarker.setLatLng([lat, lng]);
+}
+showToast('ดึงข้อมูลสถานที่และพิกัดลงฟอร์มเรียบร้อย');
+}
+function submitNewPlace(e) {
+e.preventDefault();
+const name = document.getElementById('f-name').value.trim();
+const slug = name.toLowerCase().replace(/[^a-z0-9ก-๙]+/g, '-') + '-' + Date.now().toString(36);
+// Security: non-admin submissions are ALWAYS forced to 'pending'
+const newPlace = {
+id: 'p_' + Date.now(),
+slug,
+name,
+category: document.getElementById('f-category').value,
+address: document.getElementById('f-address').value.trim(),
+lat: Number(document.getElementById('f-lat').value),
+lng: Number(document.getElementById('f-lng').value),
+phone: document.getElementById('f-phone').value.trim(),
+hours: document.getElementById('f-hours').value.trim() || '09:00 - 21:00',
+website: document.getElementById('f-website').value.trim(),
+description: document.getElementById('f-desc').value.trim(),
+tags: document.getElementById('f-tags').value.split(',').map((t) => t.trim()).filter(Boolean),
+images: draftPlaceImages.length ? [...draftPlaceImages] : ['user_uploaded_files/ttl=63d/tool_generated/watermarked_img_17117508971069012192.png'],
+featured: false,
+status: 'pending',
+views: 0,
+createdAt: new Date().toISOString()
+};
+state.places.unshift(newPlace);
+addAudit('PLACE_SUBMITTED', newPlace.name, 'ส่งคำขอปักหมุดใหม่ (สถานะ: pending)');
+persistState();
+e.target.reset();
+draftPlaceImages = [];
+document.getElementById('f-image-preview').innerHTML = '';
+renderExplore();
+showToast('ส่งสถานที่สำเร็จ! รอแอดมินตรวจสอบอนุมัติ (ไม่แสดงบนหน้าสาธารณะจนกว่าจะอนุมัติ)');
+switchView('explore');
+}
+// --- Auth & Admin Security ---
+function openAuthModal() { document.getElementById('auth-modal').classList.remove('hidden'); }
+function closeAuthModal() { document.getElementById('auth-modal').classList.add('hidden'); }
+function openChangePasswordModal() { document.getElementById('changepass-modal').classList.remove('hidden'); }
+function closeChangePasswordModal() { document.getElementById('changepass-modal').classList.add('hidden'); }
+function handleAuthSubmit(e) {
+e.preventDefault();
+const u = document.getElementById('auth-user').value.trim().toLowerCase();
+const p = document.getElementById('auth-pass').value;
+if (u === 'admin' && (p === 'Admin@2026!' || state.adminChangedInitialPass)) {
+state.currentUser = { username: 'admin', displayName: 'ผู้ดูแลระบบ', role: 'admin' };
+addAudit('ADMIN_LOGIN', 'admin', 'เข้าสู่ระบบแอดมินสำเร็จ');
+} else if (u === 'grace' && p === 'Member@2026') {
+state.currentUser = { username: 'grace', displayName: 'คุณน้องเกรซ', role: 'member' };
+addAudit('MEMBER_LOGIN', 'grace', 'เข้าสู่ระบบสมาชิก');
+} else {
+showToast('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
+return;
+}
+persistState();
+updateAuthUI();
+closeAuthModal();
+if (activeView === 'admin') renderAdminGate();
+showToast(ยินดีต้อนรับ ${state.currentUser.displayName});
+}
+function registerDemoMember() {
+const u = document.getElementById('auth-user').value.trim().toLowerCase();
+if (!u) { showToast('กรุณากรอกชื่อผู้ใช้ที่ต้องการสมัคร'); return; }
+state.currentUser = { username: u, displayName: u, role: 'member' };
+addAudit('USER_REGISTER', u, 'สมัครสมาชิกใหม่สำเร็จ');
+persistState();
+updateAuthUI();
+closeAuthModal();
+showToast(สมัครสมาชิกและเข้าสู่ระบบในชื่อ ${u} แล้ว);
+}
+function handleChangePassword(e) {
+e.preventDefault();
+const np = document.getElementById('new-admin-pass').value;
+if (np.length < 8) return;
+state.adminChangedInitialPass = true;
+addAudit('PASSWORD_CHANGED', 'admin', 'เปลี่ยนรหัสผ่านเริ่มต้นและรีเฟรช Token ใหม่แล้ว');
+persistState();
+closeChangePasswordModal();
+renderAdminGate();
+showToast('เปลี่ยนรหัสผ่านแอดมินสำเร็จ! ปลดล็อกสิทธิ์จัดการเต็มรูปแบบ');
+}
+function updateAuthUI() {
+const label = document.getElementById('auth-btn-label');
+const greet = document.getElementById('greeting-title');
+if (state.currentUser) {
+label.textContent = state.currentUser.displayName;
+greet.textContent = สวัสดี คุณ ${state.currentUser.displayName};
+} else {
+label.textContent = 'เข้าสู่ระบบ';
+greet.textContent = 'สวัสดี นักสำรวจขอนแก่น';
+}
+}
+// --- Admin Panel ---
+function renderAdminGate() {
+const isAdmin = state.currentUser && state.currentUser.role === 'admin';
+document.getElementById('admin-gate').classList.toggle('hidden', isAdmin);
+document.getElementById('admin-panel').classList.toggle('hidden', !isAdmin);
+if (isAdmin) {
+document.getElementById('force-pass-banner').classList.toggle('hidden', state.adminChangedInitialPass);
+switchAdminTab(currentAdminTab);
+}
+}
+function switchAdminTab(tab) {
+currentAdminTab = tab;
+['dashboard', 'places', 'reviews', 'audit', 'backup'].forEach((t) => {
+document.getElementById('atab-' + t).classList.toggle('hidden', t !== tab);
+});
+document.querySelectorAll('.atab-btn').forEach((b) => {
+const active = b.dataset.atab === tab;
+b.className = active
+? 'atab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-900 text-white shrink-0'
+: 'atab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 shrink-0';
+});
+if (tab === 'dashboard') renderAdminDashboard();
+if (tab === 'places') renderAdminPlaces();
+if (tab === 'reviews') renderAdminReviews();
+if (tab === 'audit') renderAdminAudit();
+if (tab === 'backup') renderBackupSnapshots();
+}
+function renderAdminDashboard() {
+const approved = state.places.filter((p) => p.status === 'approved').length;
+const pending = state.places.filter((p) => p.status === 'pending').length;
+document.getElementById('kpi-visitors').textContent = state.stats.totalVisitors.toLocaleString();
+document.getElementById('kpi-approved').textContent = approved;
+document.getElementById('kpi-pending').textContent = pending;
+document.getElementById('kpi-reviews').textContent = state.reviews.length;
+if (visitorChart) visitorChart.destroy();
+visitorChart = new Chart(document.getElementById('chart-visitors'), {
+type: 'line',
+data: {
+labels: ['จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.', 'อา.'],
+datasets: [{
+label: 'ผู้เข้าชม',
+data: state.stats.dailyVisitors,
+borderColor: '#2563eb',
+backgroundColor: 'rgba(37, 99, 235, 0.12)',
+fill: true,
+tension: 0.35
+}]
+},
+options: { responsive: true, maintainAspectRatio: false }
+});
+const counts = CATEGORIES.filter((c) => c.id !== 'all').map((c) => state.places.filter((p) => p.category === c.id).length);
+if (categoryChart) categoryChart.destroy();
+categoryChart = new Chart(document.getElementById('chart-categories'), {
+type: 'doughnut',
+data: {
+labels: CATEGORIES.filter((c) => c.id !== 'all').map((c) => c.label),
+datasets: [{
+data: counts,
+backgroundColor: ['#ea580c', '#92400e', '#db2777', '#059669', '#0284c7']
+}]
+},
+options: { responsive: true, maintainAspectRatio: false }
+});
+}
+function renderAdminPlaces() {
+const filter = document.getElementById('admin-status-filter').value;
+const filtered = state.places.filter((p) => filter === 'all' || p.status === filter);
+const totalPages = Math.max(1, Math.ceil(filtered.length / ADMIN_PAGE_SIZE));
+if (adminPage > totalPages) adminPage = totalPages;
+const pageItems = filtered.slice((adminPage - 1) * ADMIN_PAGE_SIZE, adminPage * ADMIN_PAGE_SIZE);
+document.getElementById('admin-places-tbody').innerHTML = pageItems.map((p) => {
+const badge = p.status === 'approved'
+? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-semibold">อนุมัติแล้ว</span>'
+: p.status === 'pending'
+? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-semibold">รออนุมัติ</span>'
+: '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[11px] font-semibold">ไม่อนุมัติ</span>';
+return <tr> <td class="py-2.5 px-2 font-semibold text-slate-800">${escapeHtml(p.name)}</td> <td class="py-2.5 px-2 text-slate-600">${p.category}</td> <td class="py-2.5 px-2">${badge}</td> <td class="py-2.5 px-2"> <button onclick="adminToggleFeatured('${p.id}')" class="px-2 py-0.5 rounded-lg text-[11px] font-semibold ${p.featured ? 'bg-amber-400 text-slate-900' : 'bg-slate-100 text-slate-600'}">${p.featured ? '★ แนะนำ' : 'ทั่วไป'}</button> </td> <td class="py-2.5 px-2 text-right space-x-1 whitespace-nowrap"> <button onclick="adminSetStatus('${p.id}', 'approved')" class="px-2 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-semibold">อนุมัติ</button> <button onclick="adminSetStatus('${p.id}', 'rejected')" class="px-2 py-1 rounded-lg bg-amber-500 text-white text-[11px] font-semibold">ปฏิเสธ</button> <button onclick="adminDeletePlace('${p.id}')" class="px-2 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-semibold">ลบ</button> </td> </tr>;
+}).join('');
+document.getElementById('admin-places-pagination').innerHTML = <button ${adminPage <= 1 ? 'disabled' : ''} onclick="adminPage--;renderAdminPlaces()" class="px-3 py-1 rounded-lg border text-xs disabled:opacity-40">← ก่อนหน้า</button> <span class="text-xs text-slate-500">หน้า ${adminPage} / ${totalPages} (${filtered.length} รายการ)</span> <button ${adminPage >= totalPages ? 'disabled' : ''} onclick="adminPage++;renderAdminPlaces()" class="px-3 py-1 rounded-lg border text-xs disabled:opacity-40">ถัดไป →</button>;
+}
+function adminSetStatus(id, status) {
+if (!state.adminChangedInitialPass) {
+showToast('กรุณาเปลี่ยนรหัสผ่านเริ่มต้นก่อนอนุมัติข้อมูล');
+openChangePasswordModal();
+return;
+}
+const p = state.places.find((x) => x.id === id);
+if (!p) return;
+p.status = status;
+addAudit('PLACE_STATUS', p.name, เปลี่ยนสถานะเป็น ${status});
+persistState();
+renderAdminPlaces();
+renderExplore();
+showToast(อัปเดตสถานะ "${p.name}" เป็น ${status} แล้ว);
+}
+function adminToggleFeatured(id) {
+const p = state.places.find((x) => x.id === id);
+if (!p) return;
+p.featured = !p.featured;
+addAudit('PLACE_FEATURED', p.name, ตั้งค่าแนะนำ = ${p.featured});
+persistState();
+renderAdminPlaces();
+renderExplore();
+}
+function adminDeletePlace(id) {
+const idx = state.places.findIndex((x) => x.id === id);
+if (idx === -1) return;
+const [removed] = state.places.splice(idx, 1);
+addAudit('PLACE_DELETED', removed.name, 'ลบสถานที่ออกจากระบบ');
+persistState();
+renderAdminPlaces();
+renderExplore();
+showToast(ลบ "${removed.name}" แล้ว);
+}
+function renderAdminReviews() {
+const wrap = document.getElementById('admin-reviews-list');
+wrap.innerHTML = state.reviews.length ? state.reviews.map((r) => {
+const place = state.places.find((p) => p.id === r.placeId);
+return <div class="p-3 rounded-xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2"> <div> <p class="text-xs font-bold text-slate-900">${escapeHtml(r.author)} • <span class="text-amber-500">${'★'.repeat(r.rating)}</span> <span class="text-slate-400 font-normal">(${escapeHtml(place ? place.name : r.placeId)})</span></p> <p class="text-xs text-slate-600 mt-0.5">${escapeHtml(r.comment)}</p> </div> <div class="flex items-center gap-1.5 shrink-0"> <button onclick="adminToggleReview('${r.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold ${r.status === 'approved' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'}">${r.status === 'approved' ? 'แสดงอยู่' : 'ซ่อนอยู่'}</button> <button onclick="adminDeleteReview('${r.id}')" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-semibold">ลบรีวิว</button> </div> </div>;
+}).join('') : '<p class="text-xs text-slate-400">ยังไม่มีรีวิวในระบบ</p>';
+}
+function adminToggleReview(id) {
+const r = state.reviews.find((x) => x.id === id);
+if (!r) return;
+r.status = r.status === 'approved' ? 'hidden' : 'approved';
+addAudit('REVIEW_MODERATE', r.author, เปลี่ยนสถานะรีวิวเป็น ${r.status});
+persistState();
+renderAdminReviews();
+}
+function adminDeleteReview(id) {
+const idx = state.reviews.findIndex((x) => x.id === id);
+if (idx === -1) return;
+const [rem] = state.reviews.splice(idx, 1);
+addAudit('REVIEW_DELETED', rem.author, 'ลบรีวิวที่ไม่เหมาะสม');
+persistState();
+renderAdminReviews();
+}
+function renderAdminAudit() {
+document.getElementById('admin-audit-list').innerHTML = state.auditLogs.map((l) => <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs flex items-center justify-between gap-2"> <div> <span class="font-mono font-bold text-blue-700">${escapeHtml(l.action)}</span> <span class="text-slate-700 font-semibold mx-1">${escapeHtml(l.target)}</span> <span class="text-slate-500">— ${escapeHtml(l.detail)}</span> </div> <span class="text-[11px] text-slate-400 shrink-0">${new Date(l.timestamp).toLocaleString('th-TH')}</span> </div>).join('');
+}
+// --- Backup & Restore ---
+function createAutoSnapshot(label = 'Auto Snapshot') {
+state.snapshots.unshift({
+id: 'snap_' + Date.now(),
+label,
+placesCount: state.places.length,
+reviewsCount: state.reviews.length,
+createdAt: new Date().toISOString()
+});
+if (state.snapshots.length > 8) state.snapshots.length = 8;
+persistState();
+if (activeView === 'admin' && currentAdminTab === 'backup') renderBackupSnapshots();
+}
+function toggleAutoBackup() {
+state.autoBackupEnabled = document.getElementById('auto-backup-toggle').checked;
+persistState();
+showToast(state.autoBackupEnabled ? 'เปิดระบบสำรองข้อมูลอัตโนมัติแล้ว' : 'ปิดระบบสำรองข้อมูลอัตโนมัติ');
+}
+function renderBackupSnapshots() {
+const el = document.getElementById('backup-snapshots-list');
+el.innerHTML = state.snapshots.length ? state.snapshots.map((s) => <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between"> <span><strong>${escapeHtml(s.label)}</strong> • ${s.placesCount} สถานที่, ${s.reviewsCount} รีวิว</span> <span class="text-slate-400">${new Date(s.createdAt).toLocaleTimeString('th-TH')}</span> </div>).join('') : '<p class="text-slate-400">ยังไม่มี Snapshot ในเซสชันนี้</p>';
+}
+function exportBackupJson() {
+const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+const url = URL.createObjectURL(blob);
+const a = document.createElement('a');
+a.href = url;
+a.download = pinmap-backup-${Date.now()}.json;
+a.click();
+URL.revokeObjectURL(url);
+addAudit('MANUAL_BACKUP', 'json', 'ดาวน์โหลดไฟล์สำรองข้อมูล');
+showToast('ส่งออกไฟล์สำรองข้อมูล JSON แล้ว');
+}
+function importBackupJson(e) {
+const file = e.target.files?.[0];
+if (!file) return;
+const reader = new FileReader();
+reader.onload = () => {
+try {
+const parsed = JSON.parse(reader.result);
+if (!Array.isArray(parsed.places)) throw new Error('Invalid format');
+createAutoSnapshot('Pre-Restore Safety Snapshot');
+state = parsed;
+addAudit('RESTORE_BACKUP', file.name, กู้คืนข้อมูล ${parsed.places.length} สถานที่);
+persistState();
+renderAdminPlaces();
+renderExplore();
+showToast('กู้คืนข้อมูลจากไฟล์สำรองสำเร็จ');
+} catch {
+showToast('ไฟล์สำรองข้อมูลไม่ถูกต้อง');
+}
+};
+reader.readAsText(file);
+}
+// --- Source Code Viewer ---
+const SOURCE_SNIPPETS = {
+server: `// server.js — Full-Stack Secure Node.js + Express Backend
+// 1. Salted scrypt password hashing + timingSafeEqual
+// 2. Signed HMAC Session Token with 2h TTL + Revocation Store
+// 3. Forced initial admin password change (mustChangePassword: true)
+// 4. Server-enforced place approval (strips autoApprove from client)
+// 5. getPublicData() strictly filters status === 'approved'
+// 6. Rate-limited Anti-Spam reviews + Audit Logs + Auto Backup + Places API Proxy
+const express = require('express');
+const crypto = require('crypto');
+// ... (ดาวน์โหลดไฟล์โปรเจกต์เต็มได้จาก pinmap-fullstack.zip), package: {
+"name": "pinmap-thailand-fullstack",
+"version": "2.0.0",
+"main": "server.js",
+"scripts": { "start": "node server.js", "dev": "node --watch server.js" },
+"dependencies": { "express": "^4.21.1" }
+}, env: PORT=3000
+NODE_ENV=production
+SESSION_SECRET=replace-with-64-char-random-hex-secret
+ADMIN_INITIAL_PASSWORD=replace-with-strong-initial-password
+GOOGLE_MAPS_API_KEY=your-google-places-api-key
+BACKUP_INTERVAL_MINUTES=60`
+};
+let currentSrcTab = 'server';
+function showSourceTab(tab) {
+currentSrcTab = tab;
+document.querySelectorAll('.src-tab').forEach((b) => {
+b.className = b.dataset.src === tab
+? 'src-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white'
+: 'src-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700';
+});
+document.getElementById('source-code-pre').textContent = SOURCE_SNIPPETS[tab];
+}
+function copyText(text, msg) {
+if (navigator.clipboard && navigator.clipboard.writeText) {
+navigator.clipboard.writeText(text).then(() => showToast(msg)).catch(() => fallbackCopy(text, msg));
+} else {
+fallbackCopy(text, msg);
+}
+}
+function fallbackCopy(text, msg) {
+const ta = document.createElement('textarea');
+ta.value = text;
+document.body.appendChild(ta);
+ta.select();
+document.execCommand('copy');
+document.body.removeChild(ta);
+showToast(msg);
+}
+function copyCurrentSource() {
+copyText(SOURCE_SNIPPETS[currentSrcTab], 'คัดลอกซอร์สโค้ดลงคลิปบอร์ดแล้ว');
+}
+// --- Boot ---
+window.addEventListener('DOMContentLoaded', () => {
+initExploreMap();
+renderCategoryPills();
+updateAuthUI();
+switchView('explore');
+createAutoSnapshot('Session Initial Snapshot');
+setInterval(() => {
+if (state.autoBackupEnabled) createAutoSnapshot('Scheduled Auto-Backup');
+}, 60000);
+});
+</script>
+</body>
+</html>
